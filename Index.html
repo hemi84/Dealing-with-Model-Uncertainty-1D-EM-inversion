@@ -1,0 +1,955 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Bayesian Meta-Inversion Framework for TEM</title>
+
+<style>
+    body {
+        margin: 0;
+        font-family: "Segoe UI", Roboto, Arial, sans-serif;
+        background: #0d1117;
+        color: #e6edf3;
+        line-height: 1.65;
+    }
+
+    .container {
+        max-width: 1100px;
+        margin: auto;
+        padding: 40px 22px;
+    }
+
+    h1, h2, h3 { color: #58a6ff; }
+
+    h1 {
+        text-align: center;
+        font-size: 28px;
+        margin-bottom: 6px;
+    }
+
+    .subtitle {
+        text-align: center;
+        color: #8b949e;
+        margin-bottom: 40px;
+    }
+
+    .section {
+        margin: 60px 0;
+        padding-bottom: 25px;
+        border-bottom: 1px solid #21262d;
+    }
+
+    .paper {
+        background: #161b22;
+        padding: 22px;
+        border-radius: 12px;
+        border: 1px solid #30363d;
+    }
+
+    .figure {
+        margin: 22px 0;
+        text-align: center;
+    }
+
+    .figure img {
+        width: 100%;
+        max-width: 900px;
+        border-radius: 10px;
+        border: 1px solid #30363d;
+        box-shadow: 0 0 18px rgba(0,0,0,0.5);
+    }
+
+    .caption {
+        color: #8b949e;
+        font-size: 13px;
+        margin-top: 6px;
+    }
+
+    .interpretation {
+        margin-top: 10px;
+        padding: 12px;
+        background: #0d1117;
+        border-left: 3px solid #58a6ff;
+        color: #c9d1d9;
+        font-size: 14px;
+    }
+
+    .tag {
+        display: inline-block;
+        background: #238636;
+        padding: 3px 8px;
+        border-radius: 6px;
+        font-size: 12px;
+        margin-bottom: 10px;
+    }
+
+    footer {
+        text-align: center;
+        color: #8b949e;
+        margin-top: 60px;
+        font-size: 12px;
+    }
+
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h1>A Unified Bayesian Meta-Inversion Framework for 1D Time-Domain Electromagnetic Data with Trans-Dimensional and Latent Earth Fusion</h1>
+<div class="subtitle">
+Deterministic Inversion + Bayesian Ensembles + Trans-Dimensional MCMC + GP Latent Earth Fusion
+</div>
+<div class="subtitle">
+Author: Himanshu Bhardwaj
+</div>
+
+<!-- ABSTRACT -->
+<div class="section paper">
+<h2>Abstract</h2>
+<p>
+We present a unified computational framework for uncertainty quantification in one-dimensional time-domain electromagnetic (TEM) inversion. Classical deterministic inversion methods, including Tikhonov regularization and iteratively reweighted least squares (IRLS), are extended into a Bayesian meta-inversion structure that incorporates model averaging, information-theoretic weighting, hierarchical Bayesian inference, trans-dimensional reversible-jump Markov chain Monte Carlo (RJ-MCMC), and Gaussian process-based latent Earth fusion. The proposed framework treats inversion outputs as noisy realizations of an underlying geophysical latent function, enabling principled uncertainty propagation across model space, regularization strategies, and model dimensionality. Synthetic central-loop TEM data demonstrate that Bayesian fusion significantly reduces posterior uncertainty compared to individual inversion strategies while improving anomaly detection reliability. The results suggest that inversion should be reframed as a hierarchical inference problem over models of models rather than a single deterministic optimization.
+</p>
+</div>
+
+<!-- ===================== FIGURE 01 ===================== -->
+<div class="section">
+<h2>1. Base Deterministic Inversions</h2>
+
+<p>
+Deterministic inversion frameworks such as Tikhonov regularization, IRLS, and Occam inversion are widely used as baseline approaches for subsurface reconstruction.
+These methods aim to produce a single optimal model that minimizes a data misfit function under imposed smoothness or sparsity constraints.
+While computationally efficient and stable, they inherently suffer from several conceptual and practical limitations that must be considered when interpreting the results.
+</p>
+
+<p>
+A fundamental limitation is the <b>non-uniqueness of the inverse problem</b>, where multiple subsurface models can explain the same dataset.
+Deterministic approaches collapse this solution space into a single “best-fit” model, potentially masking alternative geologically plausible scenarios.
+</p>
+
+<p>
+Additionally, these methods rely heavily on <b>regularization assumptions</b>. For example, smoothness constraints in Occam inversion can suppress sharp geological boundaries,
+while IRLS-based sparsity may artificially enhance discontinuities that are algorithmically induced rather than geologically real.
+</p>
+
+<p>
+The results are also sensitive to <b>initial model selection, parameter tuning, and discretization choices</b>, which introduces subjectivity into an otherwise mathematical formulation.
+As a result, different parameter choices can lead to significantly different subsurface interpretations.
+</p>
+
+<p>
+Most importantly, deterministic inversion provides limited or no direct quantification of <b>uncertainty</b>, which is critical in exploration contexts.
+This makes it difficult to assess the reliability of recovered structures, particularly in deep or poorly constrained regions.
+</p>
+
+<div class="figure">
+<img src="01_base_inversions.png">
+<div class="caption">Figure 1 — Classical inversion models (Tikhonov, IRLS, Occam)</div>
+
+<div class="interpretation">
+These deterministic inversion results show three classical approaches applied to the same dataset. 
+Tikhonov inversion produces a smooth model with diffused anomalies due to strong L2 regularization. 
+IRLS introduces sharper features by promoting sparsity, but may exaggerate localized contrasts. 
+Occam inversion provides a balanced smooth solution but tends to over-damp sharp geological boundaries.
+<br><br>
+Despite reasonable data fit, all three models illustrate a common limitation: the absence of uncertainty representation and the tendency to impose mathematical structure that may not fully reflect true geological complexity.
+</div>
+</div>
+
+</div>
+
+<!-- ===================== FIGURE 01 ===================== -->
+<div class="section">
+<h2>1. Base Deterministic Inversions</h2>
+
+<p>
+Deterministic inversion frameworks such as Tikhonov regularization, IRLS, and Occam inversion are widely used as baseline approaches for subsurface reconstruction.
+These methods aim to produce a single optimal model that minimizes a data misfit function under imposed smoothness or sparsity constraints.
+While computationally efficient and stable, they inherently suffer from several conceptual and practical limitations that must be considered when interpreting the results.
+</p>
+
+<p>
+A fundamental limitation is the <b>non-uniqueness of the inverse problem</b>, where multiple subsurface models can explain the same dataset.
+Deterministic approaches collapse this solution space into a single “best-fit” model, potentially masking alternative geologically plausible scenarios.
+</p>
+
+<p>
+Additionally, these methods rely heavily on <b>regularization assumptions</b>. For example, smoothness constraints in Occam inversion can suppress sharp geological boundaries,
+while IRLS-based sparsity may artificially enhance discontinuities that are algorithmically induced rather than geologically real.
+</p>
+
+<p>
+The results are also sensitive to <b>initial model selection, parameter tuning, and discretization choices</b>, which introduces subjectivity into an otherwise mathematical formulation.
+As a result, different parameter choices can lead to significantly different subsurface interpretations.
+</p>
+
+<p>
+Most importantly, deterministic inversion provides limited or no direct quantification of <b>uncertainty</b>, which is critical in exploration contexts.
+This makes it difficult to assess the reliability of recovered structures, particularly in deep or poorly constrained regions.
+</p>
+
+<div class="figure">
+<img src="01_base_inversions.png">
+<div class="caption">Figure 1 — Classical inversion models (Tikhonov, IRLS, Occam)</div>
+
+<div class="interpretation">
+<strong>Interpretation:</strong>
+These deterministic inversion results show three classical approaches applied to the same dataset.
+Tikhonov inversion produces a smooth model with diffused anomalies due to strong L2 regularization.
+IRLS introduces sharper features by promoting sparsity, but may exaggerate localized contrasts.
+Occam inversion provides a balanced smooth solution but tends to over-damp sharp geological boundaries.
+<br><br>
+
+<strong>Key insight:</strong>
+Even with identical data, inversion non-uniqueness leads to structurally different Earth models.
+</div>
+</div>
+
+</div>
+
+<!-- ===================== FIGURE 02 ===================== -->
+<div class="section">
+<h2>2. Bayesian Ensemble with Uniform Prior</h2>
+
+<p>
+Bayesian ensemble inversion provides a probabilistic framework for subsurface reconstruction by treating multiple deterministic inversion realizations as samples from a posterior model distribution.
+In this formulation, a <b>uniform (non-informative) prior</b> is assumed, implying equal prior probability across all candidate models before conditioning on the observed geophysical data.
+This allows the ensemble variability to emerge primarily from data misfit and inversion non-uniqueness rather than imposed geological bias.
+</p>
+
+<div class="figure">
+<img src="02_noninfo_prior_ensemble.png">
+<div class="caption">Figure 2 — Uniform-weight Bayesian ensemble mean and uncertainty band derived from multiple deterministic inversion realizations</div>
+
+<div class="interpretation">
+<strong>Interpretation:</strong>
+The ensemble mean represents the central tendency of multiple inversion realizations generated under identical constraints.
+This is not a single “true” model, but a statistical summary of plausible subsurface states.
+
+The uncertainty band represents spatial dispersion across realizations, capturing inversion non-uniqueness and instability.
+
+<br><br>
+
+<strong>Geophysical meaning:</strong>
+Low uncertainty zones correspond to well-constrained structures with stable inversion behavior.
+High uncertainty zones indicate weak sensitivity, depth decay of resolution, or competing physical-property solutions.
+
+<br><br>
+
+<strong>Key implication:</strong>
+Even without informative priors, the subsurface solution is inherently probabilistic rather than deterministic.
+</div>
+</div>
+
+</div>
+
+<!-- ===================== FIGURE 02 ===================== -->
+<div class="section">
+<h2>2. Bayesian Ensemble with Uniform Prior</h2>
+
+<p>
+Bayesian ensemble inversion provides a probabilistic framework for subsurface reconstruction by treating multiple deterministic inversion realizations as samples from a posterior model distribution.
+In this formulation, a <b>uniform (non-informative) prior</b> is assumed, implying equal prior probability across all candidate models before conditioning on the observed geophysical data.
+This allows the ensemble variability to emerge primarily from data misfit and inversion non-uniqueness rather than imposed geological bias.
+</p>
+
+<div class="figure">
+<img src="02_noninfo_prior_ensemble.png">
+<div class="caption">Figure 2 — Uniform-weight Bayesian ensemble mean and uncertainty band derived from multiple deterministic inversion realizations</div>
+
+<div class="interpretation">
+<strong>Interpretation:</strong>
+The ensemble mean represents the central tendency of multiple inversion realizations generated under identical data constraints but varying inversion pathways.
+This mean model is not a physically unique solution but a statistical summary of plausible subsurface configurations.
+The associated uncertainty band quantifies spatial dispersion across the ensemble, capturing model variability arising from non-uniqueness and inversion instability.
+<br><br>
+
+<strong>Geophysical meaning:</strong>
+Regions exhibiting low ensemble spread correspond to well-constrained subsurface structures where the data consistently enforce similar solutions across realizations.
+In contrast, high-uncertainty zones indicate areas of weak sensitivity, depth-dependent resolution loss, or competing physical property distributions that produce equivalent geophysical responses.
+Such regions should be interpreted as <i>geologically ambiguous domains</i> rather than definitive absence or continuity of material properties.
+<br><br>
+
+<strong>Key implication:</strong>
+The uniform-prior ensemble highlights a fundamental limitation of deterministic inversion: even without introducing geological bias, the solution space remains inherently non-unique.
+Therefore, subsurface interpretation is more appropriately represented as a probability-weighted family of models rather than a single deterministic outcome.
+</div>
+</div>
+
+</div>
+
+<!-- ===================== FIGURE 03 ===================== -->
+<div class="section">
+
+<h2>3. Likelihood-Weighted Bayesian Ensemble</h2>
+
+<p>
+Likelihood-weighted Bayesian ensemble inversion extends the uniform-prior framework by introducing
+data-driven weighting of individual deterministic inversion realizations. Instead of treating all
+models equally, each realization is assigned a weight proportional to its likelihood, which is
+derived from the misfit between observed and predicted geophysical responses (e.g., TEM decay curves).
+</p>
+
+<p>
+This formulation effectively embeds the physics of data fidelity into the ensemble construction,
+ensuring that models consistent with the observed data contribute more strongly to the posterior
+representation. As a result, poorly fitting or over-smoothed solutions are naturally suppressed
+without explicitly removing them from the model space.
+</p>
+
+<div class="figure">
+<img src="03_likelihood_weights.png">
+<div class="caption">
+Figure 3 — Likelihood-weighted Bayesian ensemble emphasizing data-consistent inversion realizations
+</div>
+
+<div class="interpretation">
+
+<strong>Interpretation:</strong>
+The weighted ensemble mean represents a refined subsurface estimate where high-likelihood models
+dominate the solution space. Unlike uniform averaging, this approach reduces the influence of
+inversions that either over-fit noise or under-fit the observed signal, leading to a more physically
+consistent structural reconstruction.
+
+<br><br>
+
+<strong>Geophysical meaning:</strong>
+High-weight regions correspond to models that consistently reproduce observed TEM decay behavior,
+indicating robust sensitivity of the data to subsurface conductivity structure. Conversely,
+low-weight contributions often arise from model configurations that satisfy mathematical constraints
+but fail to reproduce physically meaningful signal decay patterns.
+
+<br><br>
+
+<strong>Key insight:</strong>
+Likelihood weighting introduces a principled bridge between deterministic inversion and probabilistic
+inference. It preserves ensemble diversity while steering the solution space toward data-consistent
+models, thereby reducing ambiguity without artificially collapsing non-uniqueness.
+</div>
+
+</div>
+
+</div>
+
+<!-- ===================== FIGURE 04 ===================== -->
+<div class="section">
+
+<h2>4. AIC / BIC Model Selection</h2>
+
+<p>
+Information-theoretic model selection introduces a principled framework for ranking inversion
+realizations based on a trade-off between data fidelity and model complexity. In this context,
+criteria such as the Akaike Information Criterion (AIC) and the Bayesian Information Criterion (BIC)
+are used to evaluate how well each subsurface model explains the observed geophysical data while
+penalizing unnecessary parameterization.
+</p>
+
+<p>
+Unlike likelihood-only approaches, information criteria explicitly discourage overfitting by
+introducing a complexity penalty. This becomes particularly important in geophysical inversion,
+where increased model resolution (e.g., finer discretization or additional layers) can artificially
+improve data fit without corresponding geological justification.
+</p>
+
+<div class="figure">
+<img src="04_aic_bic_weights.png">
+<div class="caption">
+Figure 4 — Information criterion-based ranking of inversion models using AIC and BIC penalties
+</div>
+
+<div class="interpretation">
+
+<strong>Interpretation:</strong>
+The AIC-based weighting scheme tends to favor models that achieve superior predictive performance,
+even if they are moderately more complex. In contrast, BIC imposes a stronger penalty on the number
+of free parameters, leading to a preference for simpler and more parsimonious subsurface structures.
+This divergence becomes especially pronounced in deeper sections of the model where data sensitivity
+decreases and inversion uncertainty increases.
+
+<br><br>
+
+<strong>Geophysical meaning:</strong>
+AIC-selected models often preserve subtle conductivity variations that may be geologically relevant
+but risk incorporating noise-driven artifacts. BIC-selected models, on the other hand, suppress
+over-parameterized features at depth, producing more conservative but potentially under-resolved
+representations of subsurface structure.
+
+<br><br>
+
+<strong>Key insight:</strong>
+The contrast between AIC and BIC highlights a fundamental tension in geophysical inversion:
+whether to prioritize explanatory power or model simplicity. This trade-off directly influences
+exploration decisions, particularly in poorly constrained or deep target zones where data support
+is inherently limited.
+</div>
+
+</div>
+
+</div>
+
+<!-- ===================== FIGURE 05 ===================== -->
+<div class="section">
+
+<h2>5. Bayesian Model Stacking</h2>
+
+<p>
+Bayesian model stacking provides a fully data-driven ensemble aggregation strategy that optimizes
+predictive performance by combining multiple inversion realizations using weights derived from
+out-of-sample predictive accuracy. Unlike classical selection criteria, stacking does not attempt
+to identify a single “best” model; instead, it constructs an optimal weighted mixture of models
+that maximizes generalization performance.
+</p>
+
+<p>
+The weighting strategy is typically derived using leave-one-out cross-validation (LOO-CV) or
+log pointwise predictive density (LPPD), ensuring that each model is evaluated on its ability to
+predict unseen data rather than merely fitting the observed dataset. This makes stacking
+particularly robust in geophysical inversion, where noise structure and non-uniqueness can
+significantly bias in-sample metrics.
+</p>
+
+<div class="figure">
+<img src="05_model_stacking.png">
+<div class="caption">
+Figure 5 — Bayesian model stacking ensemble optimized using cross-validated predictive performance (LPPD)
+</div>
+
+<div class="interpretation">
+
+<strong>Interpretation:</strong>
+The stacked ensemble represents a probabilistic superposition of multiple inversion models,
+where weights are optimized to maximize out-of-sample predictive likelihood. This approach
+avoids over-committing to any single inversion outcome and instead leverages complementary
+strengths across different models.
+
+<br><br>
+
+<strong>Geophysical meaning:</strong>
+Regions that are consistently well-predicted across cross-validation folds correspond to
+high-confidence subsurface structures. Conversely, spatial zones where predictive performance
+varies significantly across models indicate structural ambiguity or low data sensitivity,
+highlighting areas where geological interpretation should remain cautious.
+
+<br><br>
+
+<strong>Key insight:</strong>
+Unlike AIC/BIC, which penalize complexity indirectly, Bayesian stacking directly optimizes
+predictive performance on unseen data. This makes it the most robust framework among the
+presented ensemble strategies for stabilizing inversion results under uncertainty and model
+non-uniqueness.
+</div>
+
+</div>
+
+</div>
+
+<!-- ===================== FIGURE 06 ===================== -->
+<div class="section">
+
+<h2>6. Occam’s Window Filtering</h2>
+
+<p>
+Occam’s Window filtering is a principled model reduction strategy that retains only those inversion
+realizations that lie within a statistically acceptable range of the best-fitting solution. Rather
+than selecting a single optimal model, this approach defines a bounded subset of plausible models
+based on their relative likelihood, typically expressed in terms of Δ-log-likelihood or an equivalent
+information criterion threshold.
+</p>
+
+<p>
+This framework acts as a post-inversion regularization of the solution space, removing extreme models
+that either overfit noise-driven fluctuations or fail to capture the essential structure of the
+observed geophysical response. It therefore provides a balance between strict model selection and
+full ensemble retention.
+</p>
+
+<div class="figure">
+<img src="06_occams_window.png">
+<div class="caption">
+Figure 6 — Occam’s Window filtering applied to retain statistically plausible inversion models
+</div>
+
+<div class="interpretation">
+
+<strong>Interpretation:</strong>
+Models falling within the defined Δ-log-likelihood threshold of the global optimum are retained,
+forming a restricted ensemble of statistically consistent solutions. This subset excludes extreme
+outliers that either over-interpret noise or under-represent the data structure, thereby improving
+overall interpretability of the inversion ensemble.
+
+<br><br>
+
+<strong>Geophysical meaning:</strong>
+The resulting Occam’s Window defines a physically plausible envelope of subsurface conductivity
+structures. This envelope represents the range of models that are statistically indistinguishable
+given the data resolution, effectively quantifying the limits of resolvable geological structure.
+
+<br><br>
+
+<strong>Key insight:</strong>
+Occam’s Window does not eliminate non-uniqueness; instead, it constrains it. The retained ensemble
+provides a controlled representation of uncertainty, ensuring that geological interpretation is
+restricted to models that are both data-consistent and statistically defensible.
+</div>
+
+</div>
+
+</div>
+
+<!-- ===================== FIGURE 07 ===================== -->
+<div class="section">
+
+<h2>7. Bootstrap Uncertainty</h2>
+
+<p>
+Bootstrap uncertainty estimation quantifies the stability of inversion results by repeatedly
+resampling the observed dataset and re-running the inversion under perturbed data realizations.
+This approach approximates the effect of measurement noise and data variability on the recovered
+subsurface model, providing an empirical distribution of plausible solutions.
+</p>
+
+<p>
+Unlike analytical uncertainty propagation, bootstrapping does not assume linearity or Gaussian error
+structure. Instead, it directly explores the inversion response to stochastic perturbations in the
+data, making it particularly suitable for nonlinear geophysical inverse problems.
+</p>
+
+<div class="figure">
+<img src="07_bootstrap_uncertainty.png">
+<div class="caption">
+Figure 7 — Bootstrap-derived ensemble variability under repeated noise perturbations of input data
+</div>
+
+<div class="interpretation">
+
+<strong>Interpretation:</strong>
+The spatial spread observed across bootstrap realizations reflects the sensitivity of the inversion
+to noise and data instability. Regions with tight clustering indicate robustly constrained structures,
+whereas broad dispersion zones correspond to inversion regimes that are highly sensitive to small
+perturbations in the input data.
+
+<br><br>
+
+<strong>Geophysical meaning:</strong>
+Shallow subsurface features typically exhibit lower uncertainty due to stronger data sensitivity and
+higher signal-to-noise ratio. In contrast, deeper structures show significantly larger variability,
+reflecting attenuation effects, limited depth penetration, and reduced resolving power of the survey
+geometry.
+
+<br><br>
+
+<strong>Key insight:</strong>
+Bootstrap analysis transforms inversion from a single deterministic output into a statistical
+stability assessment. It explicitly reveals which geological features are reliably recoverable and
+which are artifacts of data noise amplification and inversion non-uniqueness.
+</div>
+
+</div>
+
+</div>
+
+<!-- ===================== FIGURE 08 -->
+<div class="section">
+
+<h2>8. Evidence Approximation</h2>
+
+<p>
+Evidence approximation provides a fully Bayesian model comparison framework by estimating the
+marginal likelihood of each inversion model. Using the Laplace approximation, the posterior
+distribution is locally approximated around its maximum, enabling a tractable estimate of model
+evidence that incorporates both data fit and model complexity.
+</p>
+
+<p>
+Unlike purely fit-based criteria, evidence inherently penalizes models with excessive parameter
+uncertainty by integrating over the full parameter space. This introduces a natural Occam’s razor
+effect, where models must not only fit the data well but also remain stable under perturbations in
+parameter space, as reflected by the curvature (Hessian) of the posterior distribution.
+</p>
+
+<div class="figure">
+<img src="08_evidence_approx.png">
+<div class="caption">
+Figure 8 — Laplace approximation of Bayesian marginal likelihood (model evidence)
+</div>
+
+<div class="interpretation">
+
+<strong>Interpretation:</strong>
+Model evidence balances two competing effects: goodness of fit and posterior concentration. Models
+with high likelihood but broad, unstable posterior distributions are penalized, while models with
+slightly lower fit but sharply peaked and well-constrained posteriors are favored. The Hessian term
+acts as a geometric penalty that captures parameter sensitivity and effective model complexity.
+
+<br><br>
+
+<strong>Geophysical meaning:</strong>
+In geophysical inversion, high-evidence models correspond to subsurface interpretations that are both
+data-consistent and structurally stable under parameter perturbations. Low-evidence models typically
+indicate either over-parameterization or weak data sensitivity, particularly in deeper or poorly
+resolved regions.
+
+<br><br>
+
+<strong>Key insight:</strong>
+Evidence approximation unifies data misfit and uncertainty into a single scalar metric, enabling
+principled model comparison. It formalizes the trade-off between fitting the data and maintaining
+a stable, physically interpretable subsurface model under inherent inversion non-uniqueness.
+</div>
+
+</div>
+
+</div>
+
+<!-- ===================== FIGURE 09 -->
+<div class="section">
+
+<h2>9. Hierarchical Bayesian Inversion</h2>
+
+<p>
+Hierarchical Bayesian inversion extends the standard inversion framework by treating regularization
+parameters as unknown quantities to be inferred from the data rather than fixed hyperparameters.
+In this formulation, the model parameters and hyperparameters (such as the regularization strength
+λ) are jointly estimated within a unified probabilistic framework.
+</p>
+
+<p>
+This hierarchical structure allows the inversion to adapt its level of smoothness or sparsity
+according to the intrinsic complexity of the observed geophysical data. As a result, regions with
+strong geological variation can support more flexible models, while structurally simple regions are
+naturally regularized more strongly without manual intervention.
+</p>
+
+<div class="figure">
+<img src="09_hbm_inversion.png">
+<div class="caption">
+Figure 9 — Hierarchical Bayesian inversion jointly estimating model parameters and regularization strength (λ)
+</div>
+
+<div class="interpretation">
+
+<strong>Interpretation:</strong>
+The inferred regularization parameter λ is no longer externally imposed but learned directly from
+the data through the hierarchical Bayesian framework. This allows the inversion process to
+automatically balance data fidelity and model complexity in a spatially adaptive manner, reflecting
+local variations in subsurface structure.
+
+<br><br>
+
+<strong>Geophysical meaning:</strong>
+Spatially varying effective regularization leads to models that are smoother in low-information
+regions and more detailed where data sensitivity is high. This reduces the risk of over-smoothing
+geologically complex zones while preventing overfitting in poorly constrained areas.
+
+<br><br>
+
+<strong>Key insight:</strong>
+Hierarchical Bayesian inversion removes the subjectivity associated with manual tuning of
+regularization parameters. Instead, it transforms regularization into a data-driven inference
+problem, making the inversion framework more adaptive, self-consistent, and physically grounded.
+</div>
+
+</div>
+
+</div>
+
+<!-- ===================== FIGURE 10 -->
+<div class="section">
+
+<h2>10. Trans-Dimensional RJ-MCMC</h2>
+
+<p>
+Trans-dimensional reversible jump Markov Chain Monte Carlo (RJ-MCMC) extends Bayesian inversion
+by allowing the model space itself to vary in dimensionality. Instead of assuming a fixed number
+of layers or parameters, the algorithm explores both parameter uncertainty and structural
+uncertainty simultaneously, enabling inference over competing geological model complexities.
+</p>
+
+<p>
+This framework treats the number of subsurface layers as an unknown variable, allowing the inversion
+to probabilistically switch between models of different dimensionality. As a result, the posterior
+distribution reflects not only uncertainty in physical properties but also uncertainty in the
+structural architecture of the Earth.
+</p>
+
+<div class="figure">
+<img src="10_rj_mcmc_posterior.png">
+<div class="caption">
+Figure 10 — Posterior distribution over model dimensionality using trans-dimensional RJ-MCMC sampling
+</div>
+
+<div class="interpretation">
+
+<strong>Interpretation:</strong>
+The posterior distribution over the number of geological layers reveals which structural
+complexities are supported by the data. High-probability regions indicate preferred model
+dimensions, while low-probability regions correspond to over- or under-parameterized representations
+that are not strongly supported by the observations.
+
+<br><br>
+
+<strong>Geophysical meaning:</strong>
+The concentration of posterior mass around a small number of layers suggests that the data favors
+simplified and parsimonious subsurface structures. However, the presence of secondary probability
+modes indicates that alternative geological interpretations cannot be fully ruled out, particularly
+in depth intervals with weak sensitivity.
+
+<br><br>
+
+<strong>Key insight:</strong>
+RJ-MCMC provides a unified framework for addressing both parameter uncertainty and model
+structure uncertainty. It formalizes the idea that geological complexity itself is a variable to be
+inferred, rather than a fixed assumption imposed during inversion design.
+</div>
+
+</div>
+
+</div>
+
+<!-- ===================== FIGURE 11 -->
+<div class="section">
+
+<h2>11. Variational Fusion</h2>
+
+<p>
+Variational fusion formulates ensemble combination as an optimization problem within a variational
+inference framework, where the goal is to approximate an intractable posterior distribution over
+multiple inversion models. Instead of manually assigning weights, the fusion operator is learned
+by minimizing a divergence between the true posterior and a tractable variational approximation.
+</p>
+
+<p>
+In this setting, each inversion realization contributes to a shared predictive distribution, and
+its influence is governed by a learned softmax-based weighting mechanism. These weights are
+adaptively adjusted based on each model’s contribution to predictive likelihood and overall
+consistency with observed geophysical data.
+</p>
+
+<div class="figure">
+<img src="11_variational_fusion.png">
+<div class="caption">
+Figure 11 — Variationally learned fusion of multiple inversion models via probabilistic weighting
+</div>
+
+<div class="interpretation">
+
+<strong>Interpretation:</strong>
+The variational fusion operator assigns higher weights to inversion models that improve the
+overall predictive evidence of the ensemble. Rather than treating models independently, this
+framework learns a coupled representation where complementary structures are reinforced and
+inconsistent solutions are suppressed through probabilistic optimization.
+
+<br><br>
+
+<strong>Geophysical meaning:</strong>
+Models that consistently explain observed geophysical responses across different regimes of the
+data space receive higher posterior influence. This leads to a fused subsurface image that
+emphasizes stable geological structures while reducing the impact of noise-driven or poorly
+generalizing inversion artifacts.
+
+<br><br>
+
+<strong>Key insight:</strong>
+Variational fusion can be interpreted as learning an optimal geophysical ensemble operator directly
+from data. It unifies Bayesian inference and machine learning by transforming model combination into
+a principled probabilistic optimization problem rather than a heuristic averaging procedure.
+</div>
+
+</div>
+
+</div>
+
+<!-- ===================== FIGURE 12 -->
+<div class="section">
+
+<h2>12. Latent Earth Gaussian Process</h2>
+
+<p>
+The latent Earth Gaussian Process (GP) formulation reinterprets geophysical inversion outputs as
+noisy, finite samples drawn from an underlying continuous Earth function. Instead of treating each
+inversion model as a discrete and independent solution, this framework assumes that all models are
+realizations of a shared latent conductivity field governed by spatial covariance structure.
+</p>
+
+<p>
+By placing a Gaussian Process prior over the subsurface property field, spatial continuity and
+correlation are explicitly encoded through a kernel function. Observed inversion outputs are then
+used as indirect observations of this latent field, enabling probabilistic reconstruction of a
+continuous subsurface representation that is consistent with all ensemble members.
+</p>
+
+<div class="figure">
+<img src="12_latent_earth_gp.png">
+<div class="caption">
+Figure 12 — Gaussian Process reconstruction of a continuous latent Earth conductivity field from inversion ensembles
+</div>
+
+<div class="interpretation">
+
+<strong>Interpretation:</strong>
+The Gaussian Process posterior represents a smooth, continuous estimate of subsurface conductivity,
+constructed by assimilating multiple inversion realizations as noisy observations of an underlying
+Earth function. This results in a unified probabilistic field where local predictions are informed
+by both data-driven constraints and spatial correlation structure encoded in the kernel.
+
+<br><br>
+
+<strong>Geophysical meaning:</strong>
+Regions with dense and consistent inversion agreement exhibit tight posterior variance, indicating
+well-resolved conductivity structures. In contrast, areas with sparse or conflicting model agreement
+display increased uncertainty, reflecting limited data support and weak spatial constraint from the
+observational geometry.
+
+<br><br>
+
+<strong>Key insight:</strong>
+The latent GP formulation bridges discrete inversion ensembles and continuous Earth modeling,
+transforming a collection of independent inversion outputs into a coherent probabilistic geological
+field. This provides a mathematically consistent framework for uncertainty-aware subsurface imaging.
+</div>
+
+</div>
+
+</div>
+
+<!-- ===================== FIGURE 13 -->
+<div class="section">
+<h2>13. Method Comparison</h2>
+
+<div class="figure">
+<img src="13_method_comparison.png">
+<div class="caption">Figure 13 — Comparison of all inversion and fusion strategies</div>
+
+<div class="interpretation">
+<strong>Interpretation:</strong>
+All methods converge toward the true conductivity structure but differ in smoothness and uncertainty.
+Bayesian fusion methods show better structural stability than deterministic inversion.
+<br><br>
+<strong>Key insight:</strong>
+No single inversion method dominates across all depth ranges.
+</div>
+</div>
+</div>
+
+<!-- ===================== FIGURE 14 -->
+<div class="section">
+<h2>14. Uncertainty Quantification Summary</h2>
+
+<div class="figure">
+<img src="14_uncertainty_summary.png">
+<div class="caption">Figure 14 — Accuracy ranking and uncertainty comparison</div>
+
+<div class="interpretation">
+<strong>Interpretation:</strong>
+Methods incorporating Bayesian fusion (GP, RJ-MCMC, HBM) show lower RMS error and better uncertainty calibration.
+<br><br>
+<strong>Key insight:</strong>
+Uncertainty-aware methods outperform deterministic inversion in both stability and interpretability.
+</div>
+</div>
+</div>
+
+<!-- ===================== FIGURE 15 -->
+<div class="section">
+
+<h2>15. Probability of Conductive Anomaly</h2>
+
+<p>
+The probability of conductive anomaly map synthesizes information from multiple inversion paradigms
+into a unified probabilistic representation of subsurface conductivity targets. Rather than relying
+on any single deterministic or ensemble-averaged model, this framework aggregates evidence across
+the full inversion space to estimate the likelihood that a given spatial location corresponds to a
+true geophysical anomaly.
+</p>
+
+<p>
+This probabilistic construction inherently accounts for model non-uniqueness, inversion uncertainty,
+and methodological variability by integrating outputs from diverse inversion strategies. The result
+is a consensus-driven probability field that emphasizes robust, repeatable signals while suppressing
+model-specific artifacts.
+</p>
+
+<div class="figure">
+<img src="15_probability_of_anomaly.png">
+<div class="caption">
+Figure 15 — Consensus-based probability map of subsurface conductive anomalies derived from multi-model inversion ensembles
+</div>
+
+<div class="interpretation">
+
+<strong>Interpretation:</strong>
+The probability field represents the spatial likelihood of conductive anomaly presence, synthesized
+across multiple inversion frameworks. High-probability regions (typically >0.75) indicate zones where
+independent inversion approaches consistently converge on anomalous conductivity signatures, whereas
+intermediate values reflect partial agreement and moderate uncertainty. Low-probability zones
+correspond to structurally ambiguous or data-insensitive regions.
+
+<br><br>
+
+<strong>Exploration significance:</strong>
+High-probability anomalies represent robust exploration targets with strong cross-methodological
+support, making them high-priority candidates for drilling and follow-up surveys. Conversely,
+low-probability regions should be treated cautiously, as they may reflect inversion artifacts,
+insufficient data coverage, or competing geological interpretations.
+
+<br><br>
+
+<strong>Key insight:</strong>
+This formulation transforms subsurface interpretation from deterministic anomaly mapping into a
+risk-aware probabilistic decision framework. It enables exploration targeting to be guided by
+consensus strength across inversion paradigms rather than reliance on a single model realization.
+</div>
+
+</div>
+
+</div>
+
+<!-- CONCLUSION -->
+<div class="section paper">
+
+<h2>Conclusion</h2>
+
+<p>
+This study repositions time-domain electromagnetic (TEM) inversion from a conventional deterministic
+optimization problem into a unified probabilistic inference framework. Rather than relying on a
+single “best-fit” solution, the proposed methodology systematically integrates multiple inversion
+philosophies—including deterministic regularization, Bayesian ensembles, information-theoretic
+selection, and trans-dimensional sampling—into a coherent uncertainty-aware modeling pipeline.
+</p>
+
+<p>
+Across this framework, subsurface interpretation is no longer expressed as a single reconstructed
+Earth model, but as a distribution over plausible geological realizations. Each component of the
+ensemble contributes complementary information: deterministic inversions provide structural anchors,
+Bayesian weighting introduces data consistency, information criteria enforce parsimony, and
+cross-validation–based methods stabilize predictive performance. Together, these elements form a
+multi-perspective inversion ecosystem that explicitly acknowledges non-uniqueness as a fundamental
+property of geophysical inference.
+</p>
+
+<p>
+A central outcome of this formulation is the emergence of a latent Earth representation, where
+Gaussian Process-based reconstruction acts as a continuous probabilistic bridge between discrete
+inversion outputs. This latent field consolidates structural agreement while preserving uncertainty
+where data support is weak or conflicting, yielding a physically interpretable measure of
+confidence alongside conductivity estimates.
+</p>
+
+<p>
+Overall, the framework demonstrates that meaningful subsurface interpretation in TEM studies is not
+achieved by eliminating uncertainty, but by quantifying and structuring it. The resulting workflow
+enables robust decision-making by converting inversion ambiguity into actionable probabilistic
+information, ultimately improving the reliability of exploration targeting and geological inference.
+</p>
+
+</div>
+
+<footer>
+Unified Bayesian Meta-Inversion Framework — TEM Uncertainty Suite
+</footer>
+
+</div>
+
+</body>
+</html>
