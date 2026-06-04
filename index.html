@@ -112,53 +112,6 @@ Author: Himanshu Bhardwaj
 We present a unified computational framework for uncertainty quantification in one-dimensional time-domain electromagnetic (TEM) inversion. Classical deterministic inversion methods, including Tikhonov regularization and iteratively reweighted least squares (IRLS), are extended into a Bayesian meta-inversion structure that incorporates model averaging, information-theoretic weighting, hierarchical Bayesian inference, trans-dimensional reversible-jump Markov chain Monte Carlo (RJ-MCMC), and Gaussian process-based latent Earth fusion. The proposed framework treats inversion outputs as noisy realizations of an underlying geophysical latent function, enabling principled uncertainty propagation across model space, regularization strategies, and model dimensionality. Synthetic central-loop TEM data demonstrate that Bayesian fusion significantly reduces posterior uncertainty compared to individual inversion strategies while improving anomaly detection reliability. The results suggest that inversion should be reframed as a hierarchical inference problem over models of models rather than a single deterministic optimization.
 </p>
 </div>
-
-<!-- ===================== FIGURE 01 ===================== -->
-<div class="section">
-<h2>1. Base Deterministic Inversions</h2>
-
-<p>
-Deterministic inversion frameworks such as Tikhonov regularization, IRLS, and Occam inversion are widely used as baseline approaches for subsurface reconstruction.
-These methods aim to produce a single optimal model that minimizes a data misfit function under imposed smoothness or sparsity constraints.
-While computationally efficient and stable, they inherently suffer from several conceptual and practical limitations that must be considered when interpreting the results.
-</p>
-
-<p>
-A fundamental limitation is the <b>non-uniqueness of the inverse problem</b>, where multiple subsurface models can explain the same dataset.
-Deterministic approaches collapse this solution space into a single “best-fit” model, potentially masking alternative geologically plausible scenarios.
-</p>
-
-<p>
-Additionally, these methods rely heavily on <b>regularization assumptions</b>. For example, smoothness constraints in Occam inversion can suppress sharp geological boundaries,
-while IRLS-based sparsity may artificially enhance discontinuities that are algorithmically induced rather than geologically real.
-</p>
-
-<p>
-The results are also sensitive to <b>initial model selection, parameter tuning, and discretization choices</b>, which introduces subjectivity into an otherwise mathematical formulation.
-As a result, different parameter choices can lead to significantly different subsurface interpretations.
-</p>
-
-<p>
-Most importantly, deterministic inversion provides limited or no direct quantification of <b>uncertainty</b>, which is critical in exploration contexts.
-This makes it difficult to assess the reliability of recovered structures, particularly in deep or poorly constrained regions.
-</p>
-
-<div class="figure">
-<img src="01_base_inversions.png">
-<div class="caption">Figure 1 — Classical inversion models (Tikhonov, IRLS, Occam)</div>
-
-<div class="interpretation">
-These deterministic inversion results show three classical approaches applied to the same dataset. 
-Tikhonov inversion produces a smooth model with diffused anomalies due to strong L2 regularization. 
-IRLS introduces sharper features by promoting sparsity, but may exaggerate localized contrasts. 
-Occam inversion provides a balanced smooth solution but tends to over-damp sharp geological boundaries.
-<br><br>
-Despite reasonable data fit, all three models illustrate a common limitation: the absence of uncertainty representation and the tendency to impose mathematical structure that may not fully reflect true geological complexity.
-</div>
-</div>
-
-</div>
-
 <!-- ===================== FIGURE 01 ===================== -->
 <div class="section">
 <h2>1. Base Deterministic Inversions</h2>
